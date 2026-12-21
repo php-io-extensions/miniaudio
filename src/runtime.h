@@ -16,7 +16,7 @@
 
 /* A handle's readable C field: what read-only property reads expose. */
 enum {
-	PHPMA_F_END = 0, PHPMA_F_U8, PHPMA_F_U16, PHPMA_F_U32, PHPMA_F_U64, PHPMA_F_I16, PHPMA_F_I32, PHPMA_F_I64,
+	PHPMA_F_END = 0, PHPMA_F_U8, PHPMA_F_U16, PHPMA_F_U32, PHPMA_F_U64, PHPMA_F_SIZE, PHPMA_F_I16, PHPMA_F_I32, PHPMA_F_I64,
 	PHPMA_F_B8, PHPMA_F_B32, PHPMA_F_F32, PHPMA_F_F64, PHPMA_F_CSTR, PHPMA_F_HANDLE, PHPMA_F_STRUCT, PHPMA_F_VALUE,
 };
 
@@ -72,7 +72,7 @@ typedef struct phpma_handle {
 
 static inline phpma_handle *phpma_from_obj(zend_object *obj)
 {
-	return (phpma_handle *)((char *)obj - XtOffsetOf(phpma_handle, std));
+	return (phpma_handle *)((char *)obj - offsetof(phpma_handle, std));
 }
 
 #define Z_PHPMA_P(zv) phpma_from_obj(Z_OBJ_P(zv))
@@ -150,7 +150,7 @@ void *phpma_vfs_value_native(zval *zv);
 void *phpma_notification_value_native(zval *zv);
 
 /* Field and argument conversions. Each returns FAILURE with a ValueError thrown. */
-zend_result phpma_int(zval *zv, zend_long min, zend_long max, zend_long *out, const char *what);
+zend_result phpma_int(zval *zv, zend_long min, int64_t max, zend_long *out, const char *what);
 zend_result phpma_cstring(zval *zv, char *dst, size_t cap, const char *what);
 zend_result phpma_strdup(zval *zv, phpma_frame *f, const char **out, const char *what);
 zend_result phpma_wstrdup(zval *zv, phpma_frame *f, const wchar_t **out, const char *what);

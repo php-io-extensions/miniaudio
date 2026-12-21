@@ -21,7 +21,9 @@ function constants_stub(Model $m): string
         }
         $seen[$name] = true;
         $type = preg_match('/^"/', $value) ? 'string' : (preg_match('/^[\d.]+f$|^\d+\.\d+$/', $value) ? 'float' : 'int');
-        $out .= "/**\n * @var $type\n * @cvalue $name\n */\nconst $name = UNKNOWN;\n";
+        // The all-ones sentinel is -1 on both PHP integer widths.
+        $cvalue = $name === 'MA_UINT64_MAX' ? '(zend_long)MA_UINT64_MAX' : $name;
+        $out .= "/**\n * @var $type\n * @cvalue $cvalue\n */\nconst $name = UNKNOWN;\n";
     }
 
     return $out;

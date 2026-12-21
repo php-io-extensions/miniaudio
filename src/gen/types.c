@@ -9203,7 +9203,7 @@ static const phpma_field phpma_fields_ma_context[] = {
 	{"backend", offsetof(ma_context, backend), PHPMA_F_I32, 0, 0, NULL, NULL, NULL},
 	{"pLog", offsetof(ma_context, pLog), PHPMA_F_HANDLE, 0, 0, &phpma_kind_ma_log, NULL, NULL},
 	{"threadPriority", offsetof(ma_context, threadPriority), PHPMA_F_I32, 0, 0, NULL, NULL, NULL},
-	{"threadStackSize", offsetof(ma_context, threadStackSize), PHPMA_F_U64, 0, 0, NULL, NULL, NULL},
+	{"threadStackSize", offsetof(ma_context, threadStackSize), PHPMA_F_SIZE, 0, 0, NULL, NULL, NULL},
 	{"deviceInfoCapacity", offsetof(ma_context, deviceInfoCapacity), PHPMA_F_U32, 0, 0, NULL, NULL, NULL},
 	{"playbackDeviceInfoCount", offsetof(ma_context, playbackDeviceInfoCount), PHPMA_F_U32, 0, 0, NULL, NULL, NULL},
 	{"captureDeviceInfoCount", offsetof(ma_context, captureDeviceInfoCount), PHPMA_F_U32, 0, 0, NULL, NULL, NULL},

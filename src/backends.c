@@ -31,7 +31,7 @@ static zend_object_handlers phpma_proc_handlers;
 
 static inline phpma_proc *phpma_proc_from(zend_object *o)
 {
-	return (phpma_proc *)((char *)o - XtOffsetOf(phpma_proc, std));
+	return (phpma_proc *)((char *)o - offsetof(phpma_proc, std));
 }
 
 static zend_object *phpma_proc_create(zend_class_entry *ce)
@@ -1103,7 +1103,7 @@ void phpma_backends_rshutdown(void)
 void phpma_backends_minit(void)
 {
 	memcpy(&phpma_proc_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
-	phpma_proc_handlers.offset = XtOffsetOf(phpma_proc, std);
+	phpma_proc_handlers.offset = offsetof(phpma_proc, std);
 	phpma_proc_handlers.clone_obj = NULL;
 	phpma_ce_read_proc = register_class_ma_read_proc();
 	phpma_ce_seek_proc = register_class_ma_seek_proc();

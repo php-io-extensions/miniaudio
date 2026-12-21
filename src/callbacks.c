@@ -88,7 +88,7 @@ static void phpma_drop_all(phpma_queue *q)
 void phpma_callbacks_rshutdown_begin(void)
 {
 	phpma_queue *q = PHPMA_G(queue);
-	if (!q) {
+	if (!q || q->dead) {
 		return;
 	}
 	pthread_mutex_lock(&q->lock);
@@ -116,9 +116,12 @@ void phpma_callbacks_rshutdown_end(void)
 	if (!q) {
 		return;
 	}
-	phpma_drop_all(q);
-	pthread_mutex_destroy(&q->lock);
-	pthread_cond_destroy(&q->wake);
+	/* A forked child inherits locks and stack requests from vanished threads. */
+	if (!q->dead) {
+		phpma_drop_all(q);
+		pthread_mutex_destroy(&q->lock);
+		pthread_cond_destroy(&q->wake);
+	}
 	pefree(q, 1);
 	PHPMA_G(queue) = NULL;
 }
@@ -226,7 +229,7 @@ void phpma_dispatch(phpma_req *r, uint32_t deadline_ms)
 static void phpma_serve_pending(void)
 {
 	phpma_queue *q = PHPMA_G(queue);
-	if (!q) {
+	if (!q || q->dead) {
 		return;
 	}
 	pthread_mutex_lock(&q->lock);

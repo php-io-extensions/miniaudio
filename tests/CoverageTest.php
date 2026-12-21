@@ -33,5 +33,6 @@ it('defines every enum constant', function (): void {
         ->and($missing)->toBe([])
         ->and(MA_SUCCESS)->toBe(0)
         ->and(ma_format_f32)->toBe(5)
+        ->and(MA_UINT64_MAX)->toBe(-1)
         ->and(MA_MAX_CHANNELS)->toBe(254);
 });

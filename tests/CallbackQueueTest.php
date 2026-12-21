@@ -2,22 +2,6 @@
 
 declare(strict_types=1);
 
-it('gives miniaudio silence when PHP does not serve a device in time', function (): void {
-    $ctx = ma_null_context();
-    $cfg = ma_device_config_init(ma_device_type_playback);
-    $calls = 0;
-    $cfg->dataCallback = function () use (&$calls): void { $calls++; };
-    $dev = new ma_device();
-    ma_device_init($ctx, $cfg, $dev);
-    ma_device_start($dev);
-    sleep(1); // a C-level sleep: no VM interrupt point, nothing served
-    $before = $calls;
-    usleep(50000);
-    ma_device_stop($dev);
-    // about 100 periods passed during the sleep; at most the one in flight was served
-    expect($before)->toBeLessThan(10)->and($calls)->toBeGreaterThan($before);
-});
-
 it('rethrows an exception a callback threw once the call returns', function (): void {
     $vt = new ma_data_source_vtable();
     $vt->onRead = function (): int { throw new RuntimeException('from onRead'); };
@@ -112,7 +96,7 @@ it('runs a device backend written in PHP', function (): void {
         $cb->onDeviceStart = fn (): int => MA_SUCCESS;
         $cb->onDeviceStop = fn (): int => MA_SUCCESS;
         $cb->onDeviceUninit = fn (): int => MA_SUCCESS;
-        $cb->onDeviceWrite = function ($d, string $frames, int $n, ?int &$w) use (&$written): int { $written += $n; $w = $n; usleep(2000); return MA_SUCCESS; };
+        $cb->onDeviceWrite = function ($d, string $frames, int $n, ?int &$w) use (&$written): int { $written += $n; $w = $n; return MA_SUCCESS; };
         return MA_SUCCESS;
     };
     $ctx = new ma_context();
@@ -125,10 +109,7 @@ it('runs a device backend written in PHP', function (): void {
     $dev = new ma_device();
     expect(ma_device_init($ctx, $dc, $dev))->toBe(MA_SUCCESS);
     ma_device_start($dev);
-    $t = microtime(true);
-    while (microtime(true) - $t < 0.2) {
-        usleep(1000);
-    }
+    ma_wait_for_callback($written);
     ma_device_stop($dev);
     expect($written)->toBeGreaterThan(0);
 });

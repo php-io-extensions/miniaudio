@@ -37,7 +37,7 @@ static zend_object_handlers phpma_vfs_file_handlers;
 
 static inline phpma_vfs_file *phpma_vfs_file_from(zend_object *o)
 {
-	return (phpma_vfs_file *)((char *)o - XtOffsetOf(phpma_vfs_file, std));
+	return (phpma_vfs_file *)((char *)o - offsetof(phpma_vfs_file, std));
 }
 
 static void phpma_vfs_file_close(phpma_vfs_file *vf)
@@ -901,7 +901,7 @@ void phpma_manual_minit(void)
 	phpma_ce_ma_vfs_file = register_class_ma_vfs_file();
 	phpma_ce_ma_vfs_file->create_object = phpma_vfs_file_create;
 	memcpy(&phpma_vfs_file_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
-	phpma_vfs_file_handlers.offset = XtOffsetOf(phpma_vfs_file, std);
+	phpma_vfs_file_handlers.offset = offsetof(phpma_vfs_file, std);
 	phpma_vfs_file_handlers.free_obj = phpma_vfs_file_free;
 	phpma_vfs_file_handlers.clone_obj = NULL;
 }

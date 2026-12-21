@@ -1934,6 +1934,6 @@ const MA_SOUND_SOURCE_CHANNEL_COUNT = UNKNOWN;
 const MA_TRUE = UNKNOWN;
 /**
  * @var int
- * @cvalue MA_UINT64_MAX
+ * @cvalue (zend_long)MA_UINT64_MAX
  */
 const MA_UINT64_MAX = UNKNOWN;

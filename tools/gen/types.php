@@ -343,7 +343,7 @@ function to_field(Model $m, string $class, Field $f, string $src, string $zv, st
 const FIELD_SCALARS = [
     'ma_uint8' => 'U8', 'ma_channel' => 'U8', 'unsigned char' => 'U8', 'ma_uint16' => 'U16', 'ma_int16' => 'I16',
     'ma_uint32' => 'U32', 'ma_int32' => 'I32', 'int' => 'I32', 'ma_result' => 'I32', 'ma_uint64' => 'U64', 'ma_int64' => 'I64',
-    'size_t' => 'U64', 'ma_bool8' => 'B8', 'ma_bool32' => 'B32', 'float' => 'F32', 'double' => 'F64',
+    'size_t' => 'SIZE', 'ma_bool8' => 'B8', 'ma_bool32' => 'B32', 'float' => 'F32', 'double' => 'F64',
 ];
 
 /** C table rows for one struct level; nested tables are appended to $out first. */

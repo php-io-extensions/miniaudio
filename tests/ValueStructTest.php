@@ -18,12 +18,11 @@ it('builds config structs with the C aggregate initializer and *_config_init', f
 });
 
 it('range-checks narrow integers before miniaudio sees them', function (): void {
-    expect(fn () => ma_waveform_config_init(ma_format_f32, -1, 44100, 0, 1.0, 1.0))->toThrow(ValueError::class)
-        ->and(fn () => ma_waveform_config_init(ma_format_f32, 1, 1 << 33, 0, 1.0, 1.0))->toThrow(ValueError::class);
+    expect(fn () => ma_waveform_config_init(ma_format_f32, -1, 44100, 0, 1.0, 1.0))->toThrow(ValueError::class);
 
     $w = new ma_waveform();
     $cfg = ma_waveform_config_init(ma_format_f32, 1, 48000, 0, 1.0, 1.0);
-    $cfg->channels = 1 << 40;
+    $cfg->channels = PHP_INT_SIZE === 8 ? 1 << 32 : -1;
     expect(fn () => ma_waveform_init($cfg, $w))->toThrow(ValueError::class, 'ma_waveform_config::$channels');
 });
 

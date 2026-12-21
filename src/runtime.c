@@ -220,7 +220,7 @@ static void phpma_registry_add(phpma_handle *h)
 zend_object *phpma_handle_create(zend_class_entry *ce, const phpma_kind *kind)
 {
 	phpma_handle *h = zend_object_alloc(sizeof(phpma_handle), ce);
-	memset(h, 0, XtOffsetOf(phpma_handle, std));
+	memset(h, 0, offsetof(phpma_handle, std));
 	zend_object_std_init(&h->std, ce);
 	object_properties_init(&h->std, ce);
 	h->std.handlers = &phpma_handle_handlers;
@@ -252,6 +252,15 @@ static void phpma_release_deps(phpma_handle *h)
 	h->dep_count = 0;
 }
 
+/* The live list holds raw pointers. Releasing a callback that captures its
+ * handle can drop the last PHP reference while uninit is still using it. */
+static void phpma_uninit_from_list(phpma_handle *h)
+{
+	GC_ADDREF(&h->std);
+	phpma_handle_uninit(h);
+	OBJ_RELEASE(&h->std);
+}
+
 static void phpma_uninit_dependents_of(phpma_handle *parent)
 {
 	/* Newest first: a dependent's own dependents were created after it. */
@@ -260,7 +269,7 @@ static void phpma_uninit_dependents_of(phpma_handle *parent)
 		phpma_handle *prev = h->prev;
 		for (uint32_t i = 0; i < h->dep_count; i++) {
 			if (h->deps[i] == parent) {
-				phpma_handle_uninit(h);
+				phpma_uninit_from_list(h);
 				prev = PHPMA_G(live_tail);
 				break;
 			}
@@ -370,6 +379,7 @@ static void phpma_scalar_zval(uint8_t type, const char *p, size_t cap, zval *out
 		case PHPMA_F_U8: ZVAL_LONG(out, *(const uint8_t *)p); break;
 		case PHPMA_F_U16: ZVAL_LONG(out, *(const uint16_t *)p); break;
 		case PHPMA_F_U32: ZVAL_LONG(out, *(const uint32_t *)p); break;
+		case PHPMA_F_SIZE: ZVAL_LONG(out, (zend_long)*(const size_t *)p); break;
 		case PHPMA_F_U64: ZVAL_LONG(out, (zend_long)*(const uint64_t *)p); break;
 		case PHPMA_F_I16: ZVAL_LONG(out, *(const int16_t *)p); break;
 		case PHPMA_F_I32: ZVAL_LONG(out, *(const int32_t *)p); break;
@@ -388,6 +398,7 @@ static size_t phpma_scalar_size(uint8_t type)
 	switch (type) {
 		case PHPMA_F_U8: case PHPMA_F_B8: return 1;
 		case PHPMA_F_U16: case PHPMA_F_I16: return 2;
+		case PHPMA_F_SIZE: return sizeof(size_t);
 		case PHPMA_F_U64: case PHPMA_F_I64: case PHPMA_F_F64: return 8;
 		default: return 4;
 	}
@@ -513,7 +524,7 @@ static HashTable *phpma_handle_debug(zend_object *obj, int *is_temp)
 void phpma_handles_minit(void)
 {
 	memcpy(&phpma_handle_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
-	phpma_handle_handlers.offset = XtOffsetOf(phpma_handle, std);
+	phpma_handle_handlers.offset = offsetof(phpma_handle, std);
 	phpma_handle_handlers.free_obj = phpma_handle_free;
 	phpma_handle_handlers.get_gc = phpma_handle_get_gc;
 	/* miniaudio keeps pointers into the C struct: a copy would be a second, broken object */
@@ -587,7 +598,7 @@ void phpma_handle_zval(void *native, const phpma_kind *kind, zend_object *owner,
 	}
 	/* Memory miniaudio owns (an engine's device, a sound's data source): a borrowed view kept valid by its owner. */
 	phpma_handle *h = zend_object_alloc(sizeof(phpma_handle), *kind->ce);
-	memset(h, 0, XtOffsetOf(phpma_handle, std));
+	memset(h, 0, offsetof(phpma_handle, std));
 	zend_object_std_init(&h->std, *kind->ce);
 	object_properties_init(&h->std, *kind->ce);
 	h->std.handlers = &phpma_handle_handlers;
@@ -637,17 +648,17 @@ void phpma_request_shutdown(void)
 	phpma_callbacks_rshutdown_begin();
 	/* Newest first: sounds before engines, nodes before graphs, devices before contexts. */
 	while (PHPMA_G(live_tail)) {
-		phpma_handle_uninit(PHPMA_G(live_tail));
+		phpma_uninit_from_list(PHPMA_G(live_tail));
 	}
 }
 
 /* ---- conversions ----------------------------------------------------- */
 
-zend_result phpma_int(zval *zv, zend_long min, zend_long max, zend_long *out, const char *what)
+zend_result phpma_int(zval *zv, zend_long min, int64_t max, zend_long *out, const char *what)
 {
 	zend_long v = Z_TYPE_P(zv) == IS_LONG ? Z_LVAL_P(zv) : zval_get_long(zv);
 	if (v < min || v > max) {
-		zend_value_error("%s must be between " ZEND_LONG_FMT " and " ZEND_LONG_FMT ", " ZEND_LONG_FMT " given", what, min, max, v);
+		zend_value_error("%s must be between " ZEND_LONG_FMT " and " ZEND_LONG_FMT ", " ZEND_LONG_FMT " given", what, min, (zend_long)MIN(max, ZEND_LONG_MAX), v);
 		return FAILURE;
 	}
 	*out = v;

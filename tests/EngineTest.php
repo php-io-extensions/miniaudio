@@ -59,10 +59,7 @@ it('runs the engine onProcess hook on the device thread\'s mixed output', functi
     $e = new ma_engine();
     expect(ma_engine_init($cfg, $e))->toBe(MA_SUCCESS)
         ->and(ma_engine_get_device($e))->toBeInstanceOf(ma_device::class);
-    $t = microtime(true);
-    while (microtime(true) - $t < 0.1) {
-        usleep(1000);
-    }
+    ma_wait_for_callback($seen);
     ma_engine_stop($e);
     expect($seen)->not->toBeEmpty()->and($seen[0])->toBe(['ud', true]);
 });

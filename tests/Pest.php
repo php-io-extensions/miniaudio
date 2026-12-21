@@ -65,3 +65,12 @@ function ma_subprocess(string $code): array
 
     return [$rc, implode("\n", $out)];
 }
+
+/** Wait for the first callback, with a timeout for a stalled device. */
+function ma_wait_for_callback(int|array &$result): void
+{
+    $deadline = hrtime(true) + 5e9;
+    while (!$result && hrtime(true) < $deadline) {
+        usleep(1000);
+    }
+}
